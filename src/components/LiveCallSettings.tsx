@@ -119,7 +119,7 @@ export function LiveCallSettings({ bot, onClose }: { bot?: Pick<Bot, "id" | "nam
       role="dialog"
       tabIndex={-1}
       aria-label={t("call.live.settings")}
-      className="flex w-[300px] max-w-[90vw] flex-col gap-3 rounded-xl border border-hairline bg-panel p-3 text-[13px] text-ink shadow-lg"
+      className="flex max-h-[max(10rem,calc(100dvh-20rem))] w-[300px] max-w-[90vw] flex-col gap-3 overflow-y-auto overscroll-contain rounded-xl border border-hairline bg-panel p-3 text-[13px] text-ink shadow-lg"
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         event.stopPropagation();

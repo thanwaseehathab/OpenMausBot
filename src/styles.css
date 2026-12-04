@@ -10,6 +10,15 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
+@font-face {
+  font-family: "Anuphan Thai";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 700;
+  src: url("@fontsource-variable/anuphan/files/anuphan-thai-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+
 /* Phones and tablets have no hover, and Tailwind only applies `hover:` and
    `group-hover:` under `@media (hover: hover)`. A control revealed on hover
    (`opacity-0 group-hover:opacity-100`) is therefore invisible there. Pair
@@ -207,7 +216,7 @@
   --color-danger: #ff5667;
   --color-warning: #ff9800;
 
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
+  --font-sans: "Anuphan Thai", "Geist Variable", -apple-system, BlinkMacSystemFont,
     "Segoe UI", system-ui, sans-serif;
   /* Some engines map `ui-monospace` to a proportional face, so concrete names come first. */
   --font-mono: "Geist Mono Variable", "SF Mono", SFMono-Regular, ui-monospace, Menlo,
@@ -341,7 +350,7 @@
 
   --color-edge: #f5f5f50f;
 
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
+  --font-sans: "Anuphan Thai", "Geist Variable", -apple-system, BlinkMacSystemFont,
     "Segoe UI", system-ui, sans-serif;
   --tracking-ui: 0.012em;
   /* One radius scale, shared with Daylight. What takes which step: buttons
@@ -419,7 +428,7 @@
   --color-maus-line: #6b6559;
 
   /* System faces rather than Geist: paper reads as the platform's own. */
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+  --font-sans: "Anuphan Thai", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, sans-serif;
   --tracking-ui: 0;
   --radius-lg: 6px;
@@ -495,7 +504,7 @@
   --color-scrollbar: #3d3529;
   --color-maus-line: #b0a696;
 
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
+  --font-sans: "Anuphan Thai", "Geist Variable", -apple-system, BlinkMacSystemFont,
     "Segoe UI", system-ui, sans-serif;
   --tracking-ui: 0.012em;
   --radius-lg: 4px;
@@ -578,7 +587,7 @@
   --color-scrollbar: #a6b8b6;
   --color-maus-line: #4d5c5b;
 
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+  --font-sans: "Anuphan Thai", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, sans-serif;
   --tracking-ui: 0;
   --radius-lg: 8px;
@@ -641,7 +650,7 @@
   --color-scrollbar: #464b54;
   --color-maus-line: #b3b8c2;
 
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
+  --font-sans: "Anuphan Thai", "Geist Variable", -apple-system, BlinkMacSystemFont,
     "Segoe UI", system-ui, sans-serif;
   --tracking-ui: 0.012em;
   --radius-lg: 6px;
@@ -704,7 +713,7 @@
   --color-scrollbar: #aeb6c0;
   --color-maus-line: #59616c;
 
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+  --font-sans: "Anuphan Thai", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, sans-serif;
   --tracking-ui: 0;
   --radius-lg: 8px;
@@ -766,7 +775,7 @@
   --color-scrollbar: #4a414f;
   --color-maus-line: #b9afbd;
 
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
+  --font-sans: "Anuphan Thai", "Geist Variable", -apple-system, BlinkMacSystemFont,
     "Segoe UI", system-ui, sans-serif;
   --tracking-ui: 0.012em;
   --radius-lg: 8px;
@@ -843,7 +852,7 @@
   --color-scrollbar: #c4c4c4;
   --color-maus-line: #5f5f5f;
 
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
+  --font-sans: "Anuphan Thai", "Geist Variable", -apple-system, BlinkMacSystemFont,
     "Segoe UI", system-ui, sans-serif;
   --tracking-ui: 0.012em;
   --radius-xs: 2px;
@@ -911,7 +920,7 @@
   --color-scrollbar: #c3cdc6;
   --color-maus-line: #5a675f;
 
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
+  --font-sans: "Anuphan Thai", "Geist Variable", -apple-system, BlinkMacSystemFont,
     "Segoe UI", system-ui, sans-serif;
   --tracking-ui: 0.012em;
   --radius-lg: 10px;
@@ -976,7 +985,7 @@
   --color-scrollbar: #d0bfa6;
   --color-maus-line: #6b625b;
 
-  --font-sans: "Plus Jakarta Sans", ui-rounded, "SF Pro Rounded", "Geist Variable",
+  --font-sans: "Anuphan Thai", "Plus Jakarta Sans", ui-rounded, "SF Pro Rounded", "Geist Variable",
     -apple-system, system-ui, "Segoe UI", sans-serif;
   --tracking-ui: 0;
   --radius-lg: 12px;
@@ -1034,7 +1043,7 @@
   --color-scrollbar: #3b3048;
   --color-maus-line: #c2b3cc;
 
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
+  --font-sans: "Anuphan Thai", "Geist Variable", -apple-system, BlinkMacSystemFont,
     "Segoe UI", system-ui, sans-serif;
   --tracking-ui: 0.012em;
   --radius-lg: 8px;
@@ -1092,7 +1101,7 @@
   --color-scrollbar: #392f5a;
   --color-maus-line: #cdbfdc;
 
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
+  --font-sans: "Anuphan Thai", "Geist Variable", -apple-system, BlinkMacSystemFont,
     "Segoe UI", system-ui, sans-serif;
   --tracking-ui: 0.012em;
   --radius-lg: 8px;
@@ -1153,7 +1162,7 @@
 
   --color-edge: #f2f5f20f;
 
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
+  --font-sans: "Anuphan Thai", "Geist Variable", -apple-system, BlinkMacSystemFont,
     "Segoe UI", system-ui, sans-serif;
   --tracking-ui: 0.012em;
   --radius-xs: 2px;
@@ -1453,19 +1462,19 @@ body,
    back to the system UI font.
    ──────────────────────────────────────────────────────────────────────── */
 :root[data-font="system"] {
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+  --font-sans: "Anuphan Thai", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 :root[data-font="inter"] {
-  --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont,
+  --font-sans: "Anuphan Thai", "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont,
     "Segoe UI", Roboto, sans-serif;
 }
 :root[data-font="poppins"] {
-  --font-sans: "Poppins", system-ui, -apple-system, BlinkMacSystemFont,
+  --font-sans: "Anuphan Thai", "Poppins", system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", Roboto, sans-serif;
 }
 :root[data-font="serif"] {
-  --font-sans: "Iowan Old Style", "Charter", Georgia, "Times New Roman", serif;
+  --font-sans: "Anuphan Thai", "Iowan Old Style", "Charter", Georgia, "Times New Roman", serif;
 }
 
 body {

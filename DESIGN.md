@@ -119,8 +119,10 @@ Rules:
 ## 4. Type
 
 Midnight and Daylight use **Geist** for text and **Geist Mono** for code, keys
-and paths. A skin may choose its own face; components never set `font-family`
-and never add fonts.
+and paths. Thai script is set in **Anuphan** in every skin (`"Anuphan Thai"`,
+first in each `--font-sans`, limited to the Thai range so Latin keeps the
+skin's face). A skin may choose its own face; components never set
+`font-family` and never add fonts.
 
 Regular text is weight 415 (`--font-weight-normal`, which `font-normal` uses):
 Geist is a variable font, so this sits a touch above 400 and a static face

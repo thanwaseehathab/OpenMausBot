@@ -131,6 +131,35 @@ export function conversationImage(path: string, inConversation: (name: string) =
 export const REPLAYED_IMAGE_NOTE =
   "[An image was attached to this earlier message. It is attached again to this turn only so you can still see it; it is not new and was not sent with the latest message.]";
 
+let imageWithholder: (path: string) => string | undefined = () => undefined;
+
+/** Installs the gate that decides which attached images a model may be shown: it returns the text that stands in for a withheld one. */
+export function setImageWithholder(withholder: (path: string) => string | undefined): void {
+  imageWithholder = withholder;
+}
+
+/** The paths of the standalone image tags in `text`, whether or not they are stored images. */
+export function attachedImagePaths(text: string): string[] {
+  return attachmentTagCandidates(text).filter((tag) => tag.kind === "image").map((tag) => tag.path);
+}
+
+/** The path of a stored image this app owns, else null. */
+export function readableAttachedImage(path: string, attachmentsDir = ATTACHMENTS_DIR): string | null {
+  return ownedImage(path, attachmentsDir)?.path ?? null;
+}
+
+/** `text` with every withheld image’s tag replaced by its stand-in line, for engines that never take images as input. */
+export function redactWithheldImages(text: string): string {
+  if (!text.includes("<attached-image")) return text;
+  let redacted = text;
+  const tags = attachmentTagCandidates(text).filter((tag) => tag.kind === "image").sort((a, b) => b.start - a.start);
+  for (const tag of tags) {
+    const stand = imageWithholder(tag.path);
+    if (stand !== undefined) redacted = redacted.slice(0, tag.start) + stand + redacted.slice(tag.end);
+  }
+  return redacted;
+}
+
 export interface ExtractTurnImagesOptions {
   attachmentsDir?: string;
   maxCount?: number;
@@ -155,9 +184,14 @@ export function extractTurnImages(
   const maxBytes = options.maxBytes ?? TURN_IMAGE_MAX_BYTES;
   const maxVideoCount = options.maxVideoCount ?? TURN_VIDEO_MAX_COUNT;
   const candidates = attachmentTagCandidates(text);
+  const withheld = candidates.filter((tag) => tag.kind === "image").flatMap((tag) => {
+    const stand = imageWithholder(tag.path);
+    return stand === undefined ? [] : [{ tag, stand }];
+  });
+  const withheldStarts = new Set(withheld.map(({ tag }) => tag.start));
 
   const admittedImages = candidates
-    .filter((tag) => tag.kind === "image")
+    .filter((tag) => tag.kind === "image" && !withheldStarts.has(tag.start))
     .map((tag) => ({ tag, image: ownedImage(tag.path, attachmentsDir) }))
     .filter((item): item is { tag: TagCandidate; image: TurnImageInput } => item.image !== null);
   if (admittedImages.length > maxCount) {
@@ -175,13 +209,17 @@ export function extractTurnImages(
     .slice(0, maxVideoCount);
 
   let providerText = text;
-  const imageTags = [...admittedImages].sort((a, b) => b.tag.start - a.tag.start);
-  for (const { tag, image } of imageTags) {
-    const fileTag = text.slice(tag.start, tag.end).replace(
-      /^<attached-image[\t ]+path="[^"\r\n]*"/,
-      () => `<attached-file path="${escapeAttribute(image.path)}"`,
-    );
-    const reference = options.imageNote ? `${options.imageNote}\n\n${fileTag}` : fileTag;
+  const replacements = [
+    ...admittedImages.map(({ tag, image }) => {
+      const fileTag = text.slice(tag.start, tag.end).replace(
+        /^<attached-image[\t ]+path="[^"\r\n]*"/,
+        () => `<attached-file path="${escapeAttribute(image.path)}"`,
+      );
+      return { tag, reference: options.imageNote ? `${options.imageNote}\n\n${fileTag}` : fileTag };
+    }),
+    ...withheld.map(({ tag, stand }) => ({ tag, reference: stand })),
+  ].sort((a, b) => b.tag.start - a.tag.start);
+  for (const { tag, reference } of replacements) {
     providerText = providerText.slice(0, tag.start) + reference + providerText.slice(tag.end);
   }
 
@@ -276,7 +314,10 @@ export function extractReplayImages<T extends { role: "user" | "assistant"; text
     const entry = replayed[index]!;
     if (entry.role !== "user") continue;
     const item = extractTurnImages(entry.text, { ...options, maxCount: Infinity, maxBytes: Infinity, imageNote: REPLAYED_IMAGE_NOTE });
-    if (!item.images.length) continue;
+    if (!item.images.length) {
+      if (item.text !== entry.text) replayed[index] = { ...entry, text: item.text };
+      continue;
+    }
     const bytes = item.images.reduce((total, image) => total + image.bytes, 0);
     const encoded = mediaUrlBytes(item.images);
     if (item.images.length > maxCount || bytes > maxBytes || encoded > room) break;
