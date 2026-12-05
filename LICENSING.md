@@ -1,5 +1,9 @@
 # Licensing
 
+> **This fork is the open-source edition.** `enterprise/` has been deleted, so
+> everything here is under the Apache License 2.0 and the server reports
+> `{"edition":"oss"}`. The section below describes the upstream project.
+
 OpenMausBot is open source under the [Apache License 2.0](LICENSE), with one
 carve-out and a few notes.
 
