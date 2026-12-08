@@ -27,6 +27,12 @@ export function geminiLiveEndpoint(env: NodeJS.ProcessEnv = process.env, configu
   return { provider: "gemini", apiBase: `${geminiLiveBaseUrl(env)}/${API_VERSION}`, model };
 }
 
+// Gemini Live (v1beta) guesses the language of each utterance unless AudioTranscriptionConfig hints at it.
+export const GEMINI_INPUT_TRANSCRIPTION = {
+  languageCodes: ["th-TH", "en-US"],
+  customVocabulary: ["Protool", "PO", "QC", "SPG", "CMM", "Purchase Report", "Lot", "Plug Gauge", "Pin Gauge", "Snap Gauge", "Ring Gauge", "Thread Gauge", "Block Gauge", "ใบเซอร์"],
+};
+
 /** The setup every connection of the call gets, whatever the client sends: Gemini Live API `BidiGenerateContentSetup`. */
 export function geminiLiveSetup(model: string, instructions: string, voice: string): Record<string, unknown> {
   return {
@@ -39,7 +45,7 @@ export function geminiLiveSetup(model: string, instructions: string, voice: stri
       parameters: { type: "OBJECT", properties: { request: { type: "STRING", description: "What the user asked for, in their own words." } }, required: ["request"] },
       behavior: "NON_BLOCKING",
     }] }],
-    inputAudioTranscription: {},
+    inputAudioTranscription: GEMINI_INPUT_TRANSCRIPTION,
     outputAudioTranscription: {},
     // Audio-only sessions stop at 15 minutes without it.
     contextWindowCompression: { slidingWindow: {} },
@@ -55,7 +61,7 @@ export function geminiHearingSetup(model: string): Record<string, unknown> {
     model: `models/${model}`,
     generationConfig: { responseModalities: ["AUDIO"] },
     systemInstruction: { parts: [{ text: GEMINI_HEARING_INSTRUCTIONS }] },
-    inputAudioTranscription: {},
+    inputAudioTranscription: GEMINI_INPUT_TRANSCRIPTION,
     contextWindowCompression: { slidingWindow: {} },
   };
 }
