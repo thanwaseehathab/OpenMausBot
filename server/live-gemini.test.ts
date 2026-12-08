@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createGeminiLiveSession, geminiErrorMessage, geminiFieldMask, GEMINI_HEARING_INSTRUCTIONS, geminiLiveBaseUrl, geminiLiveEndpoint, geminiLiveSetup, GEMINI_LIVE_MODEL } from "./live-gemini.ts";
+import { createGeminiLiveSession, geminiErrorMessage, geminiFieldMask, GEMINI_HEARING_INSTRUCTIONS, GEMINI_INPUT_TRANSCRIPTION, geminiLiveBaseUrl, geminiLiveEndpoint, geminiLiveSetup, GEMINI_LIVE_MODEL } from "./live-gemini.ts";
 import { FISH_DELEGATE_TOOL } from "./live-fish.ts";
 
 const NOW = Date.parse("2026-11-14T10:00:00Z");
@@ -65,16 +65,20 @@ describe("a Gemini Live call's token", () => {
       model: `models/${GEMINI_LIVE_MODEL}`,
       generationConfig: { responseModalities: ["AUDIO"] },
       systemInstruction: { parts: [{ text: GEMINI_HEARING_INSTRUCTIONS }] },
-      inputAudioTranscription: {},
+      inputAudioTranscription: GEMINI_INPUT_TRANSCRIPTION,
       contextWindowCompression: { slidingWindow: {} },
     });
-    expect(body.fieldMask.split(",")).toEqual(["model", "generationConfig.responseModalities", "systemInstruction.parts", "inputAudioTranscription", "contextWindowCompression.slidingWindow"]);
+    expect(body.fieldMask.split(",")).toEqual(["model", "generationConfig.responseModalities", "systemInstruction.parts", "inputAudioTranscription.languageCodes", "inputAudioTranscription.customVocabulary", "contextWindowCompression.slidingWindow"]);
     expect(JSON.stringify(body)).not.toMatch(/Rigel|secret plans|my private question/);
+  });
+
+  it("tells the transcriber the call is in Thai or English", () => {
+    expect(geminiLiveSetup("m", "hi", "Puck").inputAudioTranscription).toMatchObject({ languageCodes: ["th-TH", "en-US"] });
   });
 
   it("locks every field it sets, nested ones by their inner keys", () => {
     expect(geminiFieldMask(geminiLiveSetup("m", "hi", "Puck"))).toBe(
-      "model,generationConfig.responseModalities,generationConfig.speechConfig,systemInstruction.parts,tools,inputAudioTranscription,outputAudioTranscription,contextWindowCompression.slidingWindow");
+      "model,generationConfig.responseModalities,generationConfig.speechConfig,systemInstruction.parts,tools,inputAudioTranscription.languageCodes,inputAudioTranscription.customVocabulary,outputAudioTranscription,contextWindowCompression.slidingWindow");
   });
 
   it("speaks in the chosen Gemini voice, and in Gemini's default for a name Gemini does not have", async () => {
