@@ -84,8 +84,8 @@ import { refusalBody, refusalText, USER_ERROR, userError, userErrorFields, userE
 import { chatNotice, failedNoticeTool, noticeTool, runtimeNoticeTool } from "./chat-notices.ts";
 import type { ServerErrorBody } from "../shared/server-text.ts";
 import { emailSignInRoute } from "./routes/email-sign-in.ts";
-import { isProtoolSession } from "./protool-identity.ts";
-import { accountActive, protoolSignInConfig, protoolSignInRoute, protoolStaffBots, safeForStaff, staffMayCall } from "./protool-sign-in.ts";
+import { isProtoolStaff } from "./protool-identity.ts";
+import { accountActive, protoolOwner, protoolSignInConfig, protoolSignInRoute, protoolStaffBots, safeForStaff, staffMayCall } from "./protool-sign-in.ts";
 import { createPersonStop } from "./host/person-stop.ts";
 import { createTurnOrder } from "./host/turn-order.ts";
 import { createQueuedNotes, createWaitWords } from "./host/wait-words.ts";
@@ -690,7 +690,8 @@ const sessions = new SessionRegistry({
   portalMembership: hostedWorkspaceConfiguration()?.portalMembership === true, recheckMs: 1_000,
 }); onConfigSaved(() => sessions.membershipChanged());
 // Sign-in with a Protool account. Switched off, its sessions end; switched on, a disabled account is out within a minute.
-const PROTOOL_SIGN_IN = protoolSignInConfig(), PROTOOL_STAFF_BOTS = protoolStaffBots();
+const PROTOOL_SIGN_IN = protoolSignInConfig(), PROTOOL_STAFF_BOTS = protoolStaffBots(), PROTOOL_OWNER = protoolOwner();
+sessions.revokeProtoolAdmins(PROTOOL_OWNER);
 if (!PROTOOL_SIGN_IN) sessions.revokeProtool();
 else setInterval(() => {
   for (const account of sessions.protoolAccounts()) void accountActive(PROTOOL_SIGN_IN, account).then((active) => { if (active === false) sessions.revokeProtool(account); });
@@ -12427,7 +12428,7 @@ const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
       const challenge = customDomainVerifier.challenge(domainCheck[1]);
       return json(res, challenge ? 200 : 404, challenge ?? { error: "No active domain check." });
     }
-    if (!HOSTED_WORKSPACE && !CLOUD_HOME && await protoolSignInRoute({ config: PROTOOL_SIGN_IN, sessions, cookieName: SESSION_COOKIE, openConversations: openStaffConversations,
+    if (!HOSTED_WORKSPACE && !CLOUD_HOME && await protoolSignInRoute({ config: PROTOOL_SIGN_IN, owner: PROTOOL_OWNER, sessions, cookieName: SESSION_COOKIE, openConversations: openStaffConversations,
       environment: () => environmentDescriptor({ environmentId: ENVIRONMENT_ID, ...TEAM_LABEL, desktopManaged: DESKTOP_MANAGED, protoolSignIn: true }) }, req, res, path, method)) return;
     if (await emailSignInRoute({ cloudHome: Boolean(CLOUD_HOME), emailSignIn, sessions, cookieName: SESSION_COOKIE, target: (r) => signInMailTarget(publicUrl(), requestOrigin(r)),
       environment: () => environmentDescriptor({ environmentId: ENVIRONMENT_ID, ...TEAM_LABEL, desktopManaged: DESKTOP_MANAGED, emailSignIn: true, sharedComputers: lendingEnabled() }) }, req, res, path, method)) return;
@@ -12530,7 +12531,7 @@ const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
         : { status: 503, error: "Workspace sign-in is unavailable." };
       if (failure) return json(res, failure.status, { error: failure.error });
     }
-    if (auth.kind === "session" && isProtoolSession(auth.session) && !staffMayCall(method, path)) return json(res, 403, userError("serverError.protool.staffOnly"));
+    if (auth.kind === "session" && isProtoolStaff(auth.session) && !staffMayCall(method, path)) return json(res, 403, userError("serverError.protool.staffOnly"));
     // A member reaches a restricted bot, its threads, rooms, routines and files exactly as an id that does not exist.
     const viewer = viewerFor(auth), visible = visibleTo(viewer);
     const subject = visible.everything ? null : pathSubject(path);

@@ -18,7 +18,7 @@ import {
 } from "../shared/pairing-code.ts";
 import { userError, type UserError } from "./user-errors.ts";
 import { inferSessionDeviceKind, type SessionClientPlatform, type SessionDeviceKind } from "../shared/session-device.ts";
-import { isProtoolSession, protoolAccount } from "./protool-identity.ts";
+import { isProtoolSession, isProtoolStaff, protoolAccount } from "./protool-identity.ts";
 
 export type Scope = "admin" | "client";
 export const SCOPES: readonly Scope[] = ["admin", "client"];
@@ -675,8 +675,8 @@ export class SessionRegistry {
       scopes: [...new Set(input.scopes)],
       createdAt: now,
       lastSeenAt: now,
-      // A password sign-in lasts a day, like Protool's own, and never renews.
-      expiresAt: now + Math.min(SESSION_TTL_MS, SESSION_MAX_AGE_MS, isProtoolSession(input) ? PROTOOL_SESSION_MS : Infinity),
+      // A staff password sign-in lasts a day, like Protool's own; no password sign-in renews.
+      expiresAt: now + Math.min(SESSION_TTL_MS, SESSION_MAX_AGE_MS, isProtoolStaff(input) ? PROTOOL_SESSION_MS : Infinity),
     };
     if (input.userId) record.userId = input.userId;
     if (input.email) record.email = input.email;
@@ -691,6 +691,13 @@ export class SessionRegistry {
   /** The Protool accounts signed in now. */
   protoolAccounts(): string[] {
     return [...new Set(this.sessions.filter(isProtoolSession).map((s) => protoolAccount(s.userId!)))];
+  }
+
+  /** Ends full-access password sign-ins of anyone but this server's owner, after the setting changed. */
+  revokeProtoolAdmins(owner: string | null): void {
+    for (const account of this.protoolAccounts()) {
+      if (account !== owner && this.sessions.some((s) => isProtoolSession(s) && !isProtoolStaff(s) && protoolAccount(s.userId!) === account)) this.revokeProtool(account);
+    }
   }
 
   /** Ends that account's sign-ins, or every Protool sign-in. */

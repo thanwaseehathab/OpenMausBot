@@ -1,6 +1,7 @@
-// Sign-in with a Protool account (Protool Finance owns the accounts). Every such session is a staff session, whatever the
-// account's role: client scope, only the bots in OMB_PROTOOL_STAFF_BOTS, only its own conversations, and only the routes
-// chatting needs. Administration stays with pairing codes, so a password typed on the public internet never reaches admin.
+// Sign-in with a Protool account (Protool Finance owns the accounts). On a shared server every such session is a staff
+// session, whatever the account's role: client scope, only the bots in OMB_PROTOOL_STAFF_BOTS, only its own conversations,
+// and only the routes chatting needs; administration stays with pairing codes. On a server that is one person's own
+// (OMB_PROTOOL_OWNER, a container with nothing else in it) that account alone signs in, and it runs the whole server.
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import { memberAudience } from "./audience.ts";
@@ -22,6 +23,11 @@ export function protoolSignInConfig(env: NodeJS.ProcessEnv = process.env): Proto
   const url = env.OMB_PROTOOL_AUTH_URL?.trim();
   const token = env.OMB_PROTOOL_AUTH_TOKEN?.trim();
   return url && token ? { url, token } : null;
+}
+
+/** Whose server this is, or null on a shared one. */
+export function protoolOwner(env: NodeJS.ProcessEnv = process.env): string | null {
+  return env.OMB_PROTOOL_OWNER?.trim().toLowerCase() || null;
 }
 
 /** The bots staff may see and chat with; none listed means none shown. */
@@ -99,6 +105,7 @@ export function staffAudiences(email: string, starterOf: (threadId: string) => s
 
 export interface ProtoolSignInRouteDeps {
   config: ProtoolSignInConfig | null;
+  owner?: string | null;
   sessions: Pick<SessionRegistry, "attemptAllowed" | "noteFailure" | "clearFailures" | "issue">;
   cookieName: string;
   environment(): unknown;
@@ -128,11 +135,17 @@ export async function protoolSignInRoute(deps: ProtoolSignInRouteDeps, req: Inco
     const status = checked.reason === "wrong" ? 401 : checked.reason === "locked" ? 429 : 502;
     return json(res, status, userError(`serverError.protool.${checked.reason}`)), true;
   }
-  deps.sessions.clearFailures(source);
   const identity = protoolIdentity(checked.name);
+  const owns = Boolean(deps.owner) && checked.name.trim().toLowerCase() === deps.owner;
+  // Someone else's server answers like a wrong password: it does not say whose it is.
+  if (deps.owner && !owns) {
+    deps.sessions.noteFailure(source);
+    return json(res, 401, userError("serverError.protool.wrong")), true;
+  }
+  deps.sessions.clearFailures(source);
   const label = typeof body.label === "string" && body.label.trim() ? body.label.trim() : labelFromUserAgent(req.headers["user-agent"]);
-  const issued = deps.sessions.issue({ label, scopes: ["client"], ...identity });
-  deps.openConversations(identity.email);
+  const issued = deps.sessions.issue({ label, scopes: owns ? ["admin", "client"] : ["client"], ...identity });
+  if (!owns) deps.openConversations(identity.email);
   const secure = requestOrigin(req)?.startsWith("https://") === true;
   res.setHeader("set-cookie", serializeSessionCookie(deps.cookieName, issued.token, { secure, maxAgeSeconds: cookieMaxAgeSeconds(issued.session) }));
   return json(res, 200, { session: issued.session, environment: deps.environment() }), true;

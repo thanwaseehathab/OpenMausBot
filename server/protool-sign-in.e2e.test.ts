@@ -222,3 +222,28 @@ describe("signing in with a Protool account", () => {
     expect((await call("/api/auth/protool", { body: { name: "somchai", password: "River-stone-42" } })).status).toBe(404);
   }, 90_000);
 });
+
+describe("a server that is one person's own", () => {
+  beforeAll(async () => {
+    child.kill();
+    await waitForExit(child);
+    await start({ OMB_PROTOOL_AUTH_URL: financeUrl, OMB_PROTOOL_AUTH_TOKEN: TOKEN, OMB_PROTOOL_OWNER: "Somchai" });
+  }, 120_000);
+
+  it("gives the owner the whole server and lets nobody else in", async () => {
+    const owner = await signIn("somchai");
+    expect(owner.scopes).toEqual(["admin", "client"]);
+    expect((await call(`/api/bots/${otherBot}`, { cookie: owner.cookie })).status).toBe(200);
+    expect((await call("/api/bots", { cookie: owner.cookie, body: { name: "Mine" } })).status).toBeLessThan(300);
+    const other = await call("/api/auth/protool", { body: { name: "boss", password: "River-stone-42" } });
+    expect(other.status).toBe(401);
+  });
+
+  it("ends the full-access session when the server stops being theirs", async () => {
+    const owner = await signIn("somchai");
+    child.kill();
+    await waitForExit(child);
+    await start({ OMB_PROTOOL_AUTH_URL: financeUrl, OMB_PROTOOL_AUTH_TOKEN: TOKEN });
+    expect((await call("/api/bots", { cookie: owner.cookie })).status).toBeGreaterThanOrEqual(401);
+  }, 120_000);
+});

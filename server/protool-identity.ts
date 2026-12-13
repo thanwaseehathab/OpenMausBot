@@ -6,6 +6,11 @@ export function isProtoolSession(session: { userId?: string }): boolean {
   return session.userId?.startsWith(USER_ID) === true;
 }
 
+/** A password sign-in limited to chatting; the owner of a one-person server is not. */
+export function isProtoolStaff(session: { userId?: string; scopes: readonly string[] }): boolean {
+  return isProtoolSession(session) && !session.scopes.includes("admin");
+}
+
 export function isProtoolEmail(email: string | undefined): boolean {
   return email?.trim().toLowerCase().endsWith(EMAIL_DOMAIN) === true;
 }
