@@ -10,6 +10,7 @@ import {
   readSessionState,
   reasonWorthShowing,
   rememberedTeamSignIn,
+  signInWithProtool,
   startEmailSignIn,
   verifyEmailSignIn,
   type EnvironmentDescriptor,
@@ -30,7 +31,10 @@ export function pairsAutomatically(initialCode: string | null, desktop = typeof 
   return Boolean(initialCode) && desktop;
 }
 
-export function pairIntro({ mode, sent, email, cloudHome }: { mode: "email" | "code" | null; sent: boolean; email: string; cloudHome: boolean }): string {
+export type PairMode = "protool" | "email" | "code";
+
+export function pairIntro({ mode, sent, email, cloudHome }: { mode: PairMode | null; sent: boolean; email: string; cloudHome: boolean }): string {
+  if (mode === "protool") return t("pair.intro.protool");
   if (mode === "email") return sent ? t("pair.intro.emailSent", { email }) : t("pair.intro.email");
   if (cloudHome) return t("pair.intro.cloud", { app: productName(), open: t("cloudHome.connect"), section: t("settings.section.cloudAccount") });
   return t("pair.intro.code");
@@ -85,10 +89,10 @@ export function teamPage(environment: EnvironmentDescriptor | null, remembered: 
   } catch { return null; }
 }
 
-export function pairTitle(environment: EnvironmentDescriptor | null, mode: "email" | "code" | null): string {
+export function pairTitle(environment: EnvironmentDescriptor | null, mode: PairMode | null): string {
   if (environment?.capabilities.cloudTeam) return environment.label;
   if (environment?.capabilities.cloudHome) return t("pair.myCloud");
-  return t(mode === "email" ? "pair.signInTo" : "pair.connectTo", { name: environment?.label ?? t("pair.thisOpenMausBot", { app: productName() }) });
+  return t(mode === "email" || mode === "protool" ? "pair.signInTo" : "pair.connectTo", { name: environment?.label ?? t("pair.thisOpenMausBot", { app: productName() }) });
 }
 
 /** In the app, on a saved server's page (never this computer's own): the way back to This computer, else null. */
@@ -122,7 +126,9 @@ export function PairPage({ initialCode, initialEmail = null, reason, reasonKey }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [attemptId, setAttemptId] = useState(() => newAttemptId());
-  const [mode, setMode] = useState<"email" | "code">(initialEmail && !initialCode ? "email" : "code");
+  const [chosen, setMode] = useState<PairMode | null>(initialCode ? "code" : initialEmail ? "email" : null);
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
   const [email, setEmail] = useState(initialEmail ?? "");
   const [otp, setOtp] = useState("");
   const [sent, setSent] = useState(false);
@@ -167,6 +173,9 @@ export function PairPage({ initialCode, initialEmail = null, reason, reasonKey }
   }, []);
 
   const connected = isConnected(session);
+  const protoolOffered = environment?.capabilities.protoolSignIn === true;
+  // A server with Protool sign-in asks for that first; a pairing code is one click away.
+  const mode: PairMode = chosen ?? (protoolOffered ? "protool" : "code");
   const emailOffered = environment?.capabilities.emailSignIn === true;
   const cloudHome = environment?.capabilities.cloudHome === true;
   const hint = noCodeHint(environment);
@@ -204,7 +213,20 @@ export function PairPage({ initialCode, initialEmail = null, reason, reasonKey }
     setSent(true);
   }
 
-  function switchMode(next: "email" | "code") {
+  async function submitProtool(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const result = await signInWithProtool({ name, password, label });
+    setBusy(false);
+    if (result.ok) {
+      location.replace(pairedDestination(location.search));
+      return;
+    }
+    setError(result.error);
+  }
+
+  function switchMode(next: PairMode) {
     setMode(next);
     setError(null);
   }
@@ -242,6 +264,24 @@ export function PairPage({ initialCode, initialEmail = null, reason, reasonKey }
               {t("pair.openApp")}
             </a>
           </p>
+        ) : mode === "protool" ? (
+          <form onSubmit={submitProtool}>
+            <label className={fieldLabel} htmlFor="signin-name">
+              {t("pair.protool.username")}
+            </label>
+            <input id="signin-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={64} className={input} />
+            <label className={fieldLabel} htmlFor="signin-password">
+              {t("pair.protool.password")}
+            </label>
+            <input id="signin-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" maxLength={200} className={input} />
+            {error ? <p role="alert" className="mt-3 text-[13px] text-danger">{error}</p> : null}
+            <button type="submit" disabled={busy || !name.trim() || !password} className={button}>
+              {t(busy ? "pair.signingIn" : "pair.signIn")}
+            </button>
+            <button type="button" onClick={() => switchMode("code")} className="mt-3 w-full text-[13px] text-ink-secondary underline">
+              {t("pair.useCode")}
+            </button>
+          </form>
         ) : mode === "email" ? (
           <form onSubmit={submitEmail}>
             <label className={fieldLabel} htmlFor="signin-email">
@@ -335,6 +375,11 @@ export function PairPage({ initialCode, initialEmail = null, reason, reasonKey }
               </p>
             ) : hint ? (
               <p className="mt-3 text-[13px] text-ink-secondary">{t(hint === "app" ? "pair.noCode.app" : "pair.noCode.reopen", { app: productName() })}</p>
+            ) : null}
+            {protoolOffered ? (
+              <button type="button" onClick={() => switchMode("protool")} className="mt-5 w-full border-t border-hairline/40 pt-4 text-[13px] text-ink-secondary underline">
+                {t("pair.useProtool")}
+              </button>
             ) : null}
             {emailOffered ? (
               <p className="mt-5 border-t border-hairline/40 pt-4 text-[13px] text-ink-secondary">

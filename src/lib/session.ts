@@ -9,7 +9,7 @@ export interface EnvironmentDescriptor {
   label: string;
   platform: string;
   version: string;
-  capabilities: { remoteSessions: true; selfUpdate: "desktop-managed" | "operator"; emailSignIn?: boolean; sharedComputers?: true; cloudHome?: true; cloudTeam?: true };
+  capabilities: { remoteSessions: true; selfUpdate: "desktop-managed" | "operator"; emailSignIn?: boolean; protoolSignIn?: true; sharedComputers?: true; cloudHome?: true; cloudTeam?: true };
 }
 
 /** A Team Cloud's session: the team and this person's role in it (owner, admin or member). */
@@ -228,6 +228,10 @@ async function postAuth(path: string, body: Record<string, unknown>, fetchImpl: 
 
 export function startEmailSignIn(email: string, fetchImpl: typeof serverFetch = serverFetch): Promise<{ ok: true } | { ok: false; error: string }> {
   return postAuth("/api/auth/email/start", { email }, fetchImpl);
+}
+
+export function signInWithProtool(input: { name: string; password: string; label: string }, fetchImpl: typeof serverFetch = serverFetch): Promise<{ ok: true } | { ok: false; error: string }> {
+  return postAuth("/api/auth/protool", { name: input.name, password: input.password, label: input.label }, fetchImpl);
 }
 
 export function verifyEmailSignIn(input: { email: string; code: string; label: string }, fetchImpl: typeof serverFetch = serverFetch): Promise<{ ok: true } | { ok: false; error: string }> {

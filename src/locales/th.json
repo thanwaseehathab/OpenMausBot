@@ -1,4 +1,12 @@
 {
+  "pair.intro.protool": "ใช้ Username และรหัสผ่านเดียวกับระบบ Protool",
+  "pair.protool.username": "Username",
+  "pair.protool.password": "รหัสผ่าน",
+  "pair.useProtool": "เข้าสู่ระบบด้วยบัญชี Protool",
+  "serverError.protool.wrong": "Username หรือรหัสผ่านไม่ถูกต้อง",
+  "serverError.protool.locked": "ใส่ผิดหลายครั้งเกินไป รอสักครู่แล้วลองใหม่",
+  "serverError.protool.unavailable": "ติดต่อระบบบัญชีของ Protool ไม่ได้ในขณะนี้",
+  "serverError.protool.staffOnly": "บัญชีนี้ใช้แชตได้อย่างเดียว",
   "chat.draftBlock.title": "ฉบับร่าง",
   "chat.draftBlock.edited": "แก้ไขแล้ว",
   "chat.draftBlock.copy": "คัดลอก",

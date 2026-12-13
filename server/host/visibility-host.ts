@@ -7,6 +7,8 @@ import { basename } from "node:path";
 import { baseBotId } from "../audience.ts";
 import { audienceEquals, audienceWithin, narrowestAudience, roomFeeds, routineRunVisible, routineVisible, SEES_EVERYTHING, VisibleSet, type PathSubject, type ThreadAudiences, type ThreadOwner, type Viewer } from "../bot-visibility.ts";
 import { audienceOf as botAudience, departmentHasExtraPeople, departmentLevel, departmentShares, inDepartment } from "../department-access.ts";
+import { isProtoolEmail } from "../protool-identity.ts";
+import { safeForStaff, staffAudiences } from "../protool-sign-in.ts";
 import type { RequestAuth } from "../request-auth.ts";
 import type { RoutineManager } from "../routines.ts";
 import type { BotRecord, GroupRecord, Store } from "../store.ts";
@@ -18,6 +20,7 @@ export interface VisibilityHostDeps {
   /** A Team Cloud: an admin session is a person too. */
   team: boolean;
   audiencesFor(viewer: Viewer): ThreadAudiences | undefined;
+  staff: { bots: ReadonlySet<string>; starterOf(threadId: string): string | undefined };
   threadsReferencing(name: string): readonly string[];
 }
 
@@ -44,11 +47,13 @@ export function createVisibilityHost(deps: VisibilityHostDeps) {
     }
     return owner ?? undefined;
   }
+  /** A Protool staff sign-in sees the staff bots alone, and its own conversations in them. */
+  const staffSet = (viewer: Viewer, email: string) => new VisibleSet(store.bots.filter((bot) => deps.staff.bots.has(bot.id) && safeForStaff(bot)), [], viewer, threadOwner, staffAudiences(email, deps.staff.starterOf));
   function visibleTo(viewer: Viewer): VisibleSet {
     const key = viewer.kind === "all" ? (viewer.email === undefined ? "*" : `admin:${viewer.email.trim().toLowerCase()}`) : `member:${viewer.email?.trim().toLowerCase() ?? ""}`;
     let set = visibleSets.get(key);
     if (!set) {
-      set = new VisibleSet(store.bots, store.groups, viewer, threadOwner, deps.audiencesFor(viewer), department);
+      set = viewer.kind === "member" && isProtoolEmail(viewer.email) ? staffSet(viewer, viewer.email!) : new VisibleSet(store.bots, store.groups, viewer, threadOwner, deps.audiencesFor(viewer), department);
       if (visibleSets.size >= 1_000) visibleSets.clear();
       visibleSets.set(key, set);
     }

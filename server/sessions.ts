@@ -18,6 +18,7 @@ import {
 } from "../shared/pairing-code.ts";
 import { userError, type UserError } from "./user-errors.ts";
 import { inferSessionDeviceKind, type SessionClientPlatform, type SessionDeviceKind } from "../shared/session-device.ts";
+import { isProtoolSession, protoolAccount } from "./protool-identity.ts";
 
 export type Scope = "admin" | "client";
 export const SCOPES: readonly Scope[] = ["admin", "client"];
@@ -38,6 +39,8 @@ export const SESSION_MAX_AGE_MS = daysMs(process.env.OMB_SESSION_MAX_DAYS, 180);
 export const SESSION_RENEW_WHEN_LEFT_MS = SESSION_TTL_MS / 2;
 /** A team session the roster check keeps alive was used within this long. */
 const TEAM_ACTIVE_MS = 60 * 60_000;
+
+const PROTOOL_SESSION_MS = 24 * 60 * 60_000;
 
 export function cookieMaxAgeSeconds(session: { expiresAt: number }, now = Date.now()): number {
   return Math.max(1, Math.floor((session.expiresAt - now) / 1000));
@@ -672,7 +675,8 @@ export class SessionRegistry {
       scopes: [...new Set(input.scopes)],
       createdAt: now,
       lastSeenAt: now,
-      expiresAt: now + Math.min(SESSION_TTL_MS, SESSION_MAX_AGE_MS),
+      // A password sign-in lasts a day, like Protool's own, and never renews.
+      expiresAt: now + Math.min(SESSION_TTL_MS, SESSION_MAX_AGE_MS, isProtoolSession(input) ? PROTOOL_SESSION_MS : Infinity),
     };
     if (input.userId) record.userId = input.userId;
     if (input.email) record.email = input.email;
@@ -682,6 +686,18 @@ export class SessionRegistry {
     this.persist();
     for (const listener of this.onIssued) listener(record);
     return { token, session: publicSession(record) };
+  }
+
+  /** The Protool accounts signed in now. */
+  protoolAccounts(): string[] {
+    return [...new Set(this.sessions.filter(isProtoolSession).map((s) => protoolAccount(s.userId!)))];
+  }
+
+  /** Ends that account's sign-ins, or every Protool sign-in. */
+  revokeProtool(account?: string): number {
+    const ended = this.sessions.filter((s) => isProtoolSession(s) && (account === undefined || protoolAccount(s.userId!) === account));
+    for (const s of ended) this.revoke(s.id);
+    return ended.length;
   }
 
   attemptAllowed(source: string): { ok: true } | { ok: false; retryAfterMs: number } {
@@ -713,7 +729,8 @@ export class SessionRegistry {
     if (this.closed) throw new Error("Session registry is closed.");
     this.membershipCheckedAt = this.now();
     // A team session's membership is the Admin's signed claim, checked at each pairing (cloud-team.ts), never the sign-in list.
-    const eligible = this.sessions.filter(session => session.email !== undefined && session.membershipAuthority !== "team" && !(this.options.portalMembership && session.membershipAuthority === "portal"));
+    // A Protool sign-in is checked with Protool Finance (protool-sign-in.ts), never the sign-in list.
+    const eligible = this.sessions.filter(session => session.email !== undefined && !isProtoolSession(session) && session.membershipAuthority !== "team" && !(this.options.portalMembership && session.membershipAuthority === "portal"));
     if (!eligible.length) return;
     let resolveScopes = this.options.emailScopes;
     try {
@@ -762,7 +779,7 @@ export class SessionRegistry {
     this.recheckMembership();
     const record = this.sessions.find((s) => s.id === sessionId);
     const now = this.now();
-    if (!record || record.expiresAt <= now || record.token) return false;
+    if (!record || record.expiresAt <= now || record.token || isProtoolSession(record)) return false;
     if (record.expiresAt - now > SESSION_RENEW_WHEN_LEFT_MS) return false;
     const proposed = Math.min(now + SESSION_TTL_MS, record.createdAt + SESSION_MAX_AGE_MS);
     const next = record.membershipAuthority === "team" ? teamSessionExpiresAt(Math.max(record.memberCheckedAt ?? record.createdAt, record.vouchedAt ?? 0), proposed) : proposed;

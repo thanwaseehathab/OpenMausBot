@@ -1,4 +1,12 @@
 {
+  "pair.intro.protool": "Use your Protool username and password.",
+  "pair.protool.username": "Username",
+  "pair.protool.password": "Password",
+  "pair.useProtool": "Sign in with a Protool account",
+  "serverError.protool.wrong": "the username or password is wrong",
+  "serverError.protool.locked": "too many wrong tries; try again in a few minutes",
+  "serverError.protool.unavailable": "the Protool account system cannot be reached right now",
+  "serverError.protool.staffOnly": "this account can only chat",
   "connectedWorkspaces.localTitle": "Environments on this computer",
   "connectedWorkspaces.missing": "missing",
   "connectedWorkspaces.current": "Current",
